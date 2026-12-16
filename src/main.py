@@ -21,10 +21,10 @@ def main() -> None:
         print("Correct Usage: python3 main.py <map_file.txt>")
         return
     
-    file_path = sys.argv[1]
+    map_path = sys.argv[1]
 
     try:
-        game = Fly_in(file_path)
+        game = Fly_in(map_path)
         game.run()
     except (OSError, ValueError, RuntimeError) as error:
         print(f"Error: {error}")
