@@ -8,12 +8,14 @@ from visualizer import PygVisualizer, PygMenu
 
 MAPS_DIR = Path(__file__).parent / "maps"
 
+
 def printerrmsg(message: str) -> None:
     print(f"Error: {message}", file=sys.stderr)
     sys.exit(1)
 
+
 class Fly_in:
-    def __init__(self, filepath: str | None)-> None:
+    def __init__(self, filepath: str | None) -> None:
         self.configpath = filepath
 
     def run(self):
@@ -30,7 +32,8 @@ class Fly_in:
                 print(f"--- {choice.name} ---")
                 try:
                     if not choice.is_file():
-                        raise ValueError(f"Map file '{choice}' not found or is not a file.")
+                        raise ValueError(
+                            f"Map file '{choice}'not found or is not a file.")
                     parser = ConfigParser(choice)
                     route_map = parser.parsetxt()
                     simulator = Simulation(route_map)
@@ -49,10 +52,12 @@ class Fly_in:
         finally:
             pygame.quit()
 
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the fly-in simulation")
     parser.add_argument("map_file", nargs="?", default=None,
-        help="Path to the map file (omit it to choose from a menu)")
+                        help="Path to the map file"
+                        "(omit it to choose from a menu)")
     args = parser.parse_args()
 
     map_path = args.map_file
