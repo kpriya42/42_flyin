@@ -1,5 +1,6 @@
 pygame-ce>=2.5.8
 pygame_gui>=0.6.14
+pydantic>=2
 flake8
 mypy
 build
