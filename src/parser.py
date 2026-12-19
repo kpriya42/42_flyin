@@ -79,7 +79,7 @@ class ConfigParser:
         if len(parts) == 4:
             metadata = parts[3]
         else:
-            metadata = "" # no metadata provided
+            metadata = ""  # no metadata provided
         allowed_keys = {"zone", "color", "max_drones"}
         tags = self._metadata(metadata, allowed_keys)
 
