@@ -1,45 +1,68 @@
-from enum import Enum
+"""
+Validated map data for the drone simulation.
+"""
 
-class ZoneTypes(Enum):
+from enum import Enum
+from pydantic import BaseModel, PositiveInt, field_validator
+
+
+class ZoneTypes(str, Enum):
+    """Movement rules supported by the map format."""
+
     NORMAL = "normal"
     RESTRICTED = "restricted"
     PRIORITY = "priority"
     BLOCKED = "blocked"
 
-class ZoneColors(Enum):
-    GOLD = "gold"
-    BLACK = "black"
-    RED = "red"
-    DARKRED = "darkred"
-    PURPLE = "purple"
-    BROWN = "brown"
-    MAROON = "maroon"
-    ORANGE = "orange"
-    CRIMSON = "crimson"
-    RAINBOW = "rainbow"
-    WHITE = "white"
-    GREEN = "green"
-    YELLOW = "yellow"
-    BLUE = "blue"
-    GRAY = "gray"
-    VIOLET = "violet"
 
-class Zone:
+class Zone(BaseModel):
+    """A named hub with unlimited capacity when max_drones is None."""
+
     name: str
     x: int
     y: int
-    zone_type: ZoneTypes
-    color: ZoneColors
-    max_drones: int
+    zone_type: ZoneTypes = ZoneTypes.NORMAL
+    color: str | None = None
+    max_drones: PositiveInt | None = 1
 
-class Connection:
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, name: str) -> str:
+        """Require one hub name without dashes or whitespace."""
+        if not name or "-" in name or any(c.isspace() for c in name):
+            raise ValueError("expected a single word without dashes")
+        return name
+
+    @field_validator("color")
+    @classmethod
+    def validate_color(cls, color: str | None) -> str | None:
+        """Accept any single-word color."""
+        if color is None:
+            return None
+        if not color or any(c.isspace() for c in color):
+            raise ValueError("expected a single word")
+        return color
+
+
+class Connection(BaseModel):
+    """A bidirectional link between named hubs."""
+
     zone_first: str
     zone_next: str
-    max_link_capacity: int
+    max_link_capacity: PositiveInt = 1
 
-class NetworkConfig:
-    nb_drones: int
+
+class NetworkGraph(BaseModel):
+    """All hubs indexed by name, including the two endpoints."""
+
+    nb_drones: PositiveInt
     start_hub: str
     end_hub: str
-    hubs: list[Zone]
+    hubs: dict[str, Zone]
     connections: list[Connection]
+
+    @property
+    def other_hubs(self) -> dict[str, Zone]:
+        """Return the intermediate hubs only."""
+        return {name: hub for name, hub in self.hubs.items()
+                if name not in (self.start_hub, self.end_hub)}
