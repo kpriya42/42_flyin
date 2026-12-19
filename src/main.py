@@ -16,7 +16,6 @@ class Fly_in:
         self.configpath = filepath
 
     def run(self) -> None:
-        """Preview a map without starting the solver."""
         graph = (ConfigParser(self.configpath).parsetxt()
                  if self.configpath else None)
         import pygame

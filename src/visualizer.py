@@ -101,6 +101,7 @@ class PygVisualizer:
             self.graph = None
             self.message = str(error)
             return
+        print(f"----------- Loaded {self.title} -----------")
         self.occupancy = {self.graph.start_hub: self.graph.nb_drones}
         self.layout(self.graph)
 
