@@ -12,3 +12,4 @@ __pycache__
 
 /flyinenv
 /tests
+/src/adapter.py

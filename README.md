@@ -87,6 +87,26 @@ D5-goal
 Waiting drones are omitted. A move like `D1-start-roof1` means D1 is on
 the link to restricted hub roof1. The next line must contain `D1-roof1`.
 
+#### Turns per map
+
+The solver reached the optimum on all 10 maps. The subject allows up to
+125% of the optimum on each Easy, Medium and Hard map, rounded down to
+whole turns. The Challenger map has a separate bonus target of 43 turns.
+
+| Difficulty | Map | Actual turns | Optimum turns | Max. allowed turns |
+|---|---|---:|---:|---:|
+| Easy | `01_linear_path.txt` | 4 | 4 | 5 |
+| Easy | `02_simple_fork.txt` | 4 | 4 | 5 |
+| Easy | `03_basic_capacity.txt` | 4 | 4 | 5 |
+| Medium | `01_dead_end_trap.txt` | 8 | 8 | 10 |
+| Medium | `02_circular_loop.txt` | 10 | 10 | 12 |
+| Medium | `03_priority_puzzle.txt` | 6 | 6 | 7 |
+| Hard | `01_maze_nightmare.txt` | 13 | 13 | 16 |
+| Hard | `02_capacity_hell.txt` | 16 | 16 | 20 |
+| Hard | `03_ultimate_challenge.txt` | 26 | 26 | 32 |
+| Challenger | `01_the_impossible_dream.txt` | 43 | 43 | N/A (bonus) |
+
+
 # Implementation and Algorithms
 
 1. `ConfigParser` in `parser.py` reads the map line by line, validates the
@@ -96,6 +116,29 @@ the link to restricted hub roof1. The next line must contain `D1-roof1`.
 2. `Pathfinder` builds a bidirectional adjacency list excluding blocked hubs.
    Breadth-first search detects disconnected maps before scheduling.
 
+3. `Solver` runs Dijkstra with a cost of two turns to enter a restricted hub
+   and one otherwise. Equal times favor paths visiting more priority hubs.
+   Each selected path reserves one unit of capacity on every intermediate
+   hub and shared link. The search repeats while capacity and fleet size
+   allow. A wide path can be selected multiple times.
+
+4. A min-heap tracks the next possible arrival on each reserved path.
+   Each drone takes the earliest arrival, then that path's next departure
+   moves back one turn. Drones wait at the start and advance every turn
+   after launch. This avoids mid-route deadlocks.
+
+5. `Simulation` expands departures into turn records. It counts link entries
+   in both directions together and checks hub occupancy after simultaneous
+   moves. A restricted arrival frees its link for another departure that turn.
+
+The greedy reservations match the published optima on all bundled maps.
+On other networks an early path can consume capacity needed by two better
+parallel paths. The algorithm does not guarantee a global optimum.
+
+For V hubs, E links, D drones and K reserved paths, BFS takes O(V + E).
+At most K + 1 Dijkstra searches each take O((V + E) log V). Allocation
+takes O(D log(K + 1)). Playback uses a precomputed schedule with one entry
+per movement, including transit, so it needs no further graph searches.
 
 
 # Visualization
