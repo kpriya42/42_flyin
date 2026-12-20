@@ -88,7 +88,7 @@ class Solver:
             routes.append(path)
             heappush(arrivals, (duration, index, 0))
 
-        plan: list = []
+        plan = []
         for _ in range(self.graph.nb_drones):
             arrival, index, wait = heappop(arrivals)
             plan.append((wait, routes[index]))

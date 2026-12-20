@@ -50,4 +50,3 @@ class Pathfinder:
                     seen.add(neighbor)
                     queue.append(neighbor)
         return False
-
