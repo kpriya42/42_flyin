@@ -29,8 +29,8 @@ class Solver:
         start, end = self.graph.start_hub, self.graph.end_hub
         # Save the best score discoverd so far for every hub
         best = {start: (0, 0)}
-        # To remember where we came from when discovering
-        # the best path to a hub
+        # To remember where we came from when
+        # discovering the best path to a hub
         previous: dict[str, str] = {}
 
         # creates priorityQ used by Djiktra's algo
@@ -50,7 +50,8 @@ class Solver:
                 return turns, path[::-1]
 
             for neighbor, capacity in self.links[hub].items():
-
+                # skip any link with 0 capacity
+                # skip any hub with 0 space
                 if not capacity or self.space.get(neighbor) == 0:
                     continue
                 kind = self.graph.hubs[neighbor].zone_type
@@ -72,13 +73,16 @@ class Solver:
         3. Assign every drone a route and departure delay
         4. Return the complete plan
         """
+        # How many more drones can use that link
         self.links: dict[str, dict[str, int]] = {}
 
+        # .copy() coz solver decreases capacities while reserving routes
         for a, neighbors in self.network.adjacency.items():
             self.links[a] = neighbors.copy()
 
         self.space: dict[str, int] = {}
 
+        # How many more drones can fit in an intermediate hub
         for name, hub in self.graph.other_hubs.items():
             if hub.max_drones is not None:
                 self.space[name] = hub.max_drones

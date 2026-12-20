@@ -295,7 +295,7 @@ class PygVisualizer:
             print(self.simulation.run(), flush=True)
             self.occupancy = self.simulation.occupancy
             self.playing = not self.simulation.finished
-            self.next_turn = now + 650
+            self.next_turn = now + 1000
 
     def run(self, path: Path | None, graph: NetworkGraph | None) -> None:
         """Keep the map selector available throughout the preview."""
