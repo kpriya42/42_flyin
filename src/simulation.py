@@ -2,9 +2,10 @@
 Schedule simultaneous movements and play them one turn at a time
 """
 
-
+from collections import Counter, defaultdict
 from model import NetworkGraph, ZoneTypes
 from pathfinder import Pathfinder
+from solver import Solver
 
 
 class Simulation:
@@ -15,6 +16,24 @@ class Simulation:
     def __init__(self, graph: NetworkGraph) -> None:
         """Plan all departures before playing the first turn."""
         self.network = Pathfinder(graph)
+        self.reset()
+        self.moves: dict[int, dict[int, str]] = defaultdict(dict)
+        plan = Solver(self.network).solve()
+
+
+    @property
+    def finished(self) -> bool:
+        """Return whether the last delivery has been played."""
+        return self.turn == len(self.moves)
+
+
+    def reset(self) -> None:
+        """
+        Return to the start without recalculating the schedule.
+        """
+        graph = self.network.graph
+        self.turn = 0
+        self.occupancy = Counter({graph.start_hub: graph.nb_drones})
         
 
     def run(self) -> str:
@@ -23,4 +42,5 @@ class Simulation:
         """
         if self.finished:
             return ""
+
  
