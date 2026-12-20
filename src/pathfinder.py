@@ -39,14 +39,20 @@ class Pathfinder:
         if start not in self.adjacency:
             return False
 
+        # Hubs waiting to be explored
         queue = deque([start])
+        # Hubs already discovered
         seen = {start}
+
         while queue:
+            # Take first hub from the q
             hub = queue.popleft()
             if hub == self.graph.end_hub:
                 return True
             for neighbor in self.adjacency[hub]:
                 if neighbor not in seen:
+                    # Remember this neighbor
                     seen.add(neighbor)
+                    # Explore it later
                     queue.append(neighbor)
         return False
