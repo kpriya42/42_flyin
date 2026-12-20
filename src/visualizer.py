@@ -1,4 +1,4 @@
-"""Interactive Fly-in preview using only the parsed network."""
+"""Interactive Fly-in network and turn playback."""
 
 from collections.abc import Callable
 from functools import lru_cache
@@ -8,6 +8,7 @@ import pygame as pg
 
 from model import NetworkGraph
 from parser import ConfigParser, ParseError
+from simulation import Simulation
 
 Point = tuple[int, int]
 INK = "#e8f1ff"
@@ -27,8 +28,11 @@ class PygVisualizer:
         self, screen: pg.Surface, directory: Path,
         on_simulate: Callable[[NetworkGraph], None] | None = None,
     ) -> None:
+        """Initialize the map selector and playback controls."""
         self.on_simulate = on_simulate
-        self.notice_until = 0
+        self.simulation: Simulation | None = None
+        self.playing = False
+        self.next_turn = 0
         self.sim_button = pg.Rect(0, 14, 204, 40)
         self.screen = screen
         self.directory = directory
@@ -39,7 +43,7 @@ class PygVisualizer:
         self.title = "Choose a map"
         self.font = pg.font.Font(None, 23)
         self.small = pg.font.Font(None, 18)
-        asset = directory.parent / "assets" / "image2.png"
+        asset = directory.parent / "assets" / "drone.png"
         self.drone = pg.image.load(asset).convert_alpha()
         self.graph: NetworkGraph | None = None
         self.message = ("Choose a map above to view its network"
@@ -93,10 +97,12 @@ class PygVisualizer:
 
     def select(self, path: Path, graph: NetworkGraph | None = None) -> None:
         """Load the selected network and reset to turn zero."""
-        self.notice_until = 0
+        self.simulation = None
+        self.playing = False
         self.title = self.label(path)
         try:
             self.graph = graph or ConfigParser(path).parsetxt()
+            self.simulation = Simulation(self.graph)
         except (ParseError, ValueError, OSError) as error:
             self.graph = None
             self.message = str(error)
@@ -147,8 +153,20 @@ class PygVisualizer:
                          min(5, 1 + link.max_link_capacity))
 
         detail = "Hover over a hub for details"
-        if pg.time.get_ticks() < self.notice_until:
-            detail = "Simulation is not connected yet."
+        if self.simulation:
+            sim = self.simulation
+            delivered = self.occupancy.get(graph.end_hub, 0)
+            detail = (f"Turn {sim.turn}/{len(sim.moves)}     "
+                      f"Delivered {delivered}/{graph.nb_drones}")
+            for location, count in self.occupancy.items():
+                if "-" in location:
+                    a, b = location.split("-")
+                    x1, y1 = self.positions[a]
+                    x2, y2 = self.positions[b]
+                    mid = ((x1 + x2) // 2, (y1 + y2) // 2)
+                    self.screen.blit(self.icon, self.icon.get_rect(center=mid))
+                    if count > 1:
+                        self.text(f"x{count}", mid, ACCENT, True, True)
         for name, hub in graph.hubs.items():
             pos = x, y = self.positions[name]
             start = name == graph.start_hub
@@ -217,7 +235,14 @@ class PygVisualizer:
         if self.graph and self.sim_button.collidepoint(mouse):
             fill = "#94f6e5"
         pg.draw.rect(self.screen, fill, self.sim_button, border_radius=7)
-        self.text("SHOW SIMULATION", self.sim_button.center,
+        label = "SHOW SIMULATION"
+        if self.playing:
+            label = "PAUSE"
+        elif self.simulation and self.simulation.finished:
+            label = "REPLAY"
+        elif self.simulation and self.simulation.turn:
+            label = "RESUME"
+        self.text(label, self.sim_button.center,
                   BACKGROUND if self.graph else MUTED, centered=True)
         clip = self.button.inflate(-24, 0)
         clip.width = max(0, clip.width - 25)
@@ -246,10 +271,14 @@ class PygVisualizer:
             self.open = False
             if self.graph is None:
                 return
-            if self.on_simulate is None:
-                self.notice_until = pg.time.get_ticks() + 3500
-            else:
+            if self.on_simulate:
                 self.on_simulate(self.graph)
+            elif self.simulation:
+                if self.simulation.finished:
+                    self.simulation.reset()
+                    self.occupancy = self.simulation.occupancy
+                self.playing = not self.playing
+                self.next_turn = pg.time.get_ticks()
         elif self.button.collidepoint(pos):
             self.open = not self.open
         elif self.open:
@@ -259,6 +288,14 @@ class PygVisualizer:
                     and 0 <= row < self.limit
                     and self.offset + row < len(self.files)):
                 self.select(self.files[self.offset + row])
+
+    def update(self, now: int) -> None:
+        """Advance playback without blocking input or window resizing."""
+        if self.playing and self.simulation and now >= self.next_turn:
+            print(self.simulation.run(), flush=True)
+            self.occupancy = self.simulation.occupancy
+            self.playing = not self.simulation.finished
+            self.next_turn = now + 650
 
     def run(self, path: Path | None, graph: NetworkGraph | None) -> None:
         """Keep the map selector available throughout the preview."""
@@ -278,6 +315,7 @@ class PygVisualizer:
                 if event.type == pg.MOUSEWHEEL and self.open:
                     self.offset = max(0, min(len(self.files) - self.limit,
                                              self.offset - event.y))
+            self.update(pg.time.get_ticks())
             self.draw(pg.mouse.get_pos())
             pg.display.flip()
             clock.tick(30)
