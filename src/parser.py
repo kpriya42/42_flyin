@@ -106,6 +106,8 @@ class ConfigParser:
         for name in (first, second):
             if name not in hubs:
                 raise ValueError(f"undefined hub {name!r}")
+        if first == second:
+            raise ValueError(f"hub {first!r} cannot connect to itself")
         tags = self._metadata(parts[1] if len(parts) == 2 else "",
                               {"max_link_capacity"})
         return Connection(
