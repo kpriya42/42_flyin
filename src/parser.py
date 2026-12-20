@@ -124,10 +124,10 @@ class ConfigParser:
         seenconnections: set[frozenset[str]] = set()
         number = 0
 
-        with self.path.open(encoding="utf-8") as file:
+        with self.path.open(encoding="utf-8-sig") as file:
             for number, raw in enumerate(file, 1):
-                line = raw.strip()
-                if not line or line.startswith("#"):
+                line = raw.partition("#")[0].strip()
+                if not line:
                     continue
                 ltype, separator, body = line.partition(":")
                 body = body.strip()
