@@ -157,6 +157,7 @@ resumes and replays the simulation.
 
 - Escape closes the dropdown or exits the preview.
 
+
 # Resources
 
 - [Python deque](https://docs.python.org/3/library/collections.html#collections.deque) for BFS in pathfinder
@@ -164,3 +165,11 @@ resumes and replays the simulation.
 - [Frozetset Python](https://www.geeksforgeeks.org/python/frozenset-in-python/)
 - [Pydantic Validators](https://pydantic.dev/docs/validation/dev/concepts/validators/)
 - [Property decorators in Python](https://www.geeksforgeeks.org/python/python-property-decorator-property/)
+
+### AI usage
+Codex OpenAI was used as an AI assitant for the following:
+- **Visualizer:** helped with pygame and making visualization. And also integrating the simulation to visualization
+- **Testing:** writing invalid map files to test the parser's error handling (test files not included in the repository)
+- **Algorithm Bugfixing** helped with fixing bugs in Djikstra's algorithm and under
+- **Documentation:** Drafting the initial version of this README
+
