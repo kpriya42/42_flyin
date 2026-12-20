@@ -20,12 +20,19 @@ class Simulation:
         self.moves: dict[int, dict[int, str]] = defaultdict(dict)
         plan = Solver(self.network).solve()
 
+        for drone, (wait, path) in enumerate(plan, 1):
+            turn = wait
+            for a, b in zip(path, path[1:]):
+                if graph.hubs[b].zone_type == ZoneTypes.RESTRICTED:
+                    turn += 1
+                    self.moves[turn][drone] = f"{a}-{b}"
+                turn += 1
+                self.moves[turn][drone] = b
 
     @property
     def finished(self) -> bool:
         """Return whether the last delivery has been played."""
         return self.turn == len(self.moves)
-
 
     def reset(self) -> None:
         """
@@ -34,7 +41,6 @@ class Simulation:
         graph = self.network.graph
         self.turn = 0
         self.occupancy = Counter({graph.start_hub: graph.nb_drones})
-        
 
     def run(self) -> str:
         """
@@ -43,4 +49,40 @@ class Simulation:
         if self.finished:
             return ""
 
- 
+        graph = self.network.graph
+        moves = self.moves[self.turn + 1]
+        # All active drones advance. Only waiting and delivered drones stay.
+        next_counts = Counter(moves.values())
+        previous = self.moves.get(self.turn, {})
+        links: Counter[frozenset[str]] = Counter()
+        waiting = self.occupancy[graph.start_hub]
+
+        for drone, target in moves.items():
+            source = previous.get(drone, graph.start_hub)
+            if source == graph.start_hub:
+                waiting -= 1
+
+            if "-" in source:
+                # The connection is freed on arrival.
+                if source.split("-")[1] != target:
+                    raise RuntimeError("Invalid restricted arrival")
+                continue
+
+            destination = target.split("-")[-1]
+            pair = frozenset((source, destination))
+            links[pair] += 1
+            if links[pair] > self.network.adjacency[source][destination]:
+                raise RuntimeError(f"Link full: {source}-{destination}")
+
+        for name, count in next_counts.items():
+            if name in graph.hubs and name != graph.end_hub:
+                limit = graph.hubs[name].max_drones
+                if limit is not None and count > limit:
+                    raise RuntimeError(f"Hub full: {name}")
+
+        next_counts[graph.start_hub] = waiting
+        next_counts[graph.end_hub] += self.occupancy[graph.end_hub]
+        self.occupancy = +next_counts
+        self.turn += 1
+        return " ".join(f"D{drone}-{target}" for drone, target
+                        in moves.items())
