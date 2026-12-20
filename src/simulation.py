@@ -84,5 +84,10 @@ class Simulation:
         next_counts[graph.end_hub] += self.occupancy[graph.end_hub]
         self.occupancy = +next_counts
         self.turn += 1
-        return " ".join(f"D{drone}-{target}" for drone, target
-                        in moves.items())
+
+        movements = []
+        for drone, target in moves.items():
+            movement = f"D{drone}-{target}"
+            movements.append(movement)
+
+        return " ".join(movements)
