@@ -93,6 +93,11 @@ the link to restricted hub roof1. The next line must contain `D1-roof1`.
    drone count, hubs, connections and metadata, and returns a `NetworkGraph`.
    If validation fails, it raises `ParseError` with the line number and cause.
 
+2. `Pathfinder` builds a bidirectional adjacency list excluding blocked hubs.
+   Breadth-first search detects disconnected maps before scheduling.
+
+
+
 # Visualization
 
 ![viz](assets/pygame_viz.png)
@@ -111,7 +116,8 @@ resumes and replays the simulation.
 
 # Resources
 
-- [Python deque](https://docs.python.org/3/library/collections.html#collections.deque)
-  for BFS and [heapq](https://docs.python.org/3/library/heapq.html) for routing.
+- [Python deque](https://docs.python.org/3/library/collections.html#collections.deque) for BFS in pathfinder
 - [pygame documentation](https://www.pygame.org/docs/)
 - [Frozetset Python](https://www.geeksforgeeks.org/python/frozenset-in-python/)
+- [Pydantic Validators](https://pydantic.dev/docs/validation/dev/concepts/validators/)
+- [Property decorators in Python](https://www.geeksforgeeks.org/python/python-property-decorator-property/)
