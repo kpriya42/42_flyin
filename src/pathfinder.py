@@ -5,6 +5,7 @@ Build the traversable network without altering the map shown on screen.
 from model import NetworkGraph, ZoneTypes
 from collections import deque
 
+
 class Pathfinder:
     """
     Index usable links in both directions and check reachability.
@@ -49,5 +50,4 @@ class Pathfinder:
                     seen.add(neighbor)
                     queue.append(neighbor)
         return False
-
 
