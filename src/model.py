@@ -16,7 +16,10 @@ class ZoneTypes(str, Enum):
 
 
 class Zone(BaseModel):
-    """A named hub with unlimited capacity when max_drones is None."""
+    """
+    Represent a hub with a default capacity of one drone.
+    Start and end hubs have unlimited capacity (max_drones=None).
+    """
 
     name: str
     x: int
@@ -63,6 +66,12 @@ class NetworkGraph(BaseModel):
 
     @property
     def other_hubs(self) -> dict[str, Zone]:
-        """Return the intermediate hubs only."""
-        return {name: hub for name, hub in self.hubs.items()
-                if name not in (self.start_hub, self.end_hub)}
+        """
+        Return the intermediate hubs only.
+        """
+        result: dict[str, Zone] = {}
+
+        for name, hub in self.hubs.items():
+            if name not in (self.start_hub, self.end_hub):
+                result[name] = hub
+        return result
