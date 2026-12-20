@@ -3,7 +3,7 @@ Build the traversable network without altering the map shown on screen.
 """
 
 from model import NetworkGraph, ZoneTypes
-
+from collections import deque
 
 class Pathfinder:
     """
@@ -32,7 +32,22 @@ class Pathfinder:
 
     def has_path(self) -> bool:
         """
-        Use breadth-first search to test whether the end is reachable.
+        Use breadth-first search (BFS) to test whether the end is reachable.
         """
+        start = self.graph.start_hub
+        if start not in self.adjacency:
+            return False
+
+        queue = deque([start])
+        seen = {start}
+        while queue:
+            hub = queue.popleft()
+            if hub == self.graph.end_hub:
+                return True
+            for neighbor in self.adjacency[hub]:
+                if neighbor not in seen:
+                    seen.add(neighbor)
+                    queue.append(neighbor)
+        return False
 
 
