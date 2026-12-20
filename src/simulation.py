@@ -40,6 +40,7 @@ class Simulation:
         """
         graph = self.network.graph
         self.turn = 0
+        self.link_usage: Counter[frozenset[str]] = Counter()
         self.occupancy = Counter({graph.start_hub: graph.nb_drones})
 
     def run(self) -> str:
@@ -83,6 +84,7 @@ class Simulation:
         next_counts[graph.start_hub] = waiting
         next_counts[graph.end_hub] += self.occupancy[graph.end_hub]
         self.occupancy = +next_counts
+        self.link_usage = links
         self.turn += 1
 
         movements = []

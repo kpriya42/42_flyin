@@ -23,16 +23,24 @@ class Solver:
     def _shortest_path(self) -> tuple[int, list[str]]:
         """
         Run Dijkstra, breaking ties in favor of priority hubs.
-        Returns the (number of turns, list of zones in the path)
+        Returns the a tuple of
+        number of turns, list of zones in the path
         """
         start, end = self.graph.start_hub, self.graph.end_hub
+        # Save the best score discoverd so far for every hub
         best = {start: (0, 0)}
+        # To remember where we came from when discovering
+        # the best path to a hub
         previous: dict[str, str] = {}
+
+        # creates priorityQ used by Djiktra's algo
+        # (turns, preference, hub)
         queue: list[tuple[int, int, str]] = [(0, 0, start)]
 
         while queue:
             turns, preference, hub = heappop(queue)
-
+            # ignore outdate entries/already seen paths
+            # (3, 0, "Ahub") < (5, 0, "Ahub") for "STARThub"
             if best[hub] != (turns, preference):
                 continue
             if hub == end:
@@ -59,6 +67,10 @@ class Solver:
     def solve(self) -> list[tuple[int, list[str]]]:
         """
         Return each drone's wait at the start and its route through hubs.
+        1. Prepare available capacities
+        2. Find and reserve routes
+        3. Assign every drone a route and departure delay
+        4. Return the complete plan
         """
         self.links: dict[str, dict[str, int]] = {}
 
