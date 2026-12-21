@@ -34,13 +34,11 @@ class Solver:
         previous: dict[str, str] = {}
 
         # creates priorityQ used by Djiktra's algo
-        # (turns, preference, hub)
         queue: list[tuple[int, int, str]] = [(0, 0, start)]
 
         while queue:
             turns, preference, hub = heappop(queue)
             # ignore outdate entries/already seen paths
-            # (3, 0, "Ahub") < (5, 0, "Ahub") for "STARThub"
             if best[hub] != (turns, preference):
                 continue
             if hub == end:
@@ -58,11 +56,13 @@ class Solver:
                 cost = 2 if kind == ZoneTypes.RESTRICTED else 1
                 score = (turns + cost,
                          preference - int(kind == ZoneTypes.PRIORITY))
-
+                # (2,-1) < (2, 0)
+                # (2, 0) < (3,-2)
                 if neighbor not in best or score < best[neighbor]:
                     best[neighbor] = score
                     previous[neighbor] = hub
                     heappush(queue, (*score, neighbor))
+                    # * unpacks the tuple into separate items
         return 0, []
 
     def solve(self) -> list[tuple[int, list[str]]]:
@@ -92,6 +92,7 @@ class Solver:
         routes: list[list[str]] = []
         arrivals: list[tuple[int, int, int]] = []
 
+        # Reserve the routes
         for index in range(self.graph.nb_drones):
             duration, path = self._shortest_path()
             if not path:
@@ -105,6 +106,7 @@ class Solver:
             heappush(arrivals, (duration, index, 0))
 
         plan = []
+        # Distribute drones
         for _ in range(self.graph.nb_drones):
             arrival, index, wait = heappop(arrivals)
             plan.append((wait, routes[index]))
