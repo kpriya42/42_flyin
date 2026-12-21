@@ -17,6 +17,7 @@ class Simulation:
         """Plan all departures before playing the first turn."""
         self.network = Pathfinder(graph)
         self.reset()
+        # [turn_num, [drone_id, target- zone or connection link]]
         self.moves: dict[int, dict[int, str]] = defaultdict(dict)
         plan = Solver(self.network).solve()
 
@@ -41,6 +42,7 @@ class Simulation:
         graph = self.network.graph
         self.turn = 0
         self.link_usage: Counter[frozenset[str]] = Counter()
+        # how many drones are in each zone right now
         self.occupancy = Counter({graph.start_hub: graph.nb_drones})
 
     def run(self) -> str:
@@ -52,6 +54,7 @@ class Simulation:
 
         graph = self.network.graph
         moves = self.moves[self.turn + 1]
+        # how many drones will be at each target after this turn
         # All active drones advance. Only waiting and delivered drones stay.
         next_counts = Counter(moves.values())
         previous = self.moves.get(self.turn, {})
@@ -59,6 +62,8 @@ class Simulation:
         waiting = self.occupancy[graph.start_hub]
 
         for drone, target in moves.items():
+            # if source not found in previous, it means
+            # it is still at start_hub
             source = previous.get(drone, graph.start_hub)
             if source == graph.start_hub:
                 waiting -= 1
@@ -76,6 +81,7 @@ class Simulation:
                 raise RuntimeError(f"Link full: {source}-{destination}")
 
         for name, count in next_counts.items():
+            # choose only zones and not connection names
             if name in graph.hubs and name != graph.end_hub:
                 limit = graph.hubs[name].max_drones
                 if limit is not None and count > limit:
